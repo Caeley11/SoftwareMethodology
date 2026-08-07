@@ -1,0 +1,3 @@
+package com.owu.assignment_service.config;
+import com.owu.assignment_service.model.Assignment;import com.owu.assignment_service.repository.AssignmentRepository;import org.springframework.boot.CommandLineRunner;import org.springframework.context.annotation.*;import java.time.LocalDate;
+@Configuration public class DemoDataConfig{@Bean CommandLineRunner seedAssignments(AssignmentRepository r){return args->{if(r.count()>0)return;Assignment a=new Assignment(1L,"Web Application Development","HTML Project Submission","Build a semantic HTML page","Submit file metadata through the prototype.",LocalDate.now().plusDays(14).toString());a.setInstructorEmail("instructor@sepnp.local");a.setMaxScore(100);r.save(a);};}}
