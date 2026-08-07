@@ -1,0 +1,11 @@
+package com.owu.course_service.service;
+import com.owu.course_service.event.CourseEventPublisher; import com.owu.course_service.model.*; import com.owu.course_service.repository.*;
+import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional;
+import java.util.List; import java.util.Locale;
+@Service @Transactional
+public class EnrollmentService{
+ private final EnrollmentRepository enrollments; private final CourseRepository courses; private final CourseEventPublisher events;
+ public EnrollmentService(EnrollmentRepository enrollments,CourseRepository courses,CourseEventPublisher events){this.enrollments=enrollments;this.courses=courses;this.events=events;}
+ public Enrollment enrollStudent(String email,Long courseId){String normalized=email.trim().toLowerCase(Locale.ROOT);if(enrollments.findByStudentEmailIgnoreCaseAndCourseId(normalized,courseId).isPresent())throw new IllegalArgumentException("You are already enrolled in this course");Course course=courses.findById(courseId).orElseThrow(()->new IllegalArgumentException("Course not found"));Enrollment e=enrollments.save(new Enrollment(normalized,course,0,"In Progress"));events.studentEnrolled(e.getId(),normalized,courseId,course.getTitle());return e;}
+ @Transactional(readOnly=true) public List<Enrollment> getStudentEnrollments(String email){return enrollments.findByStudentEmailIgnoreCase(email);} @Transactional(readOnly=true) public List<Enrollment> getCourseEnrollments(Long courseId){return enrollments.findByCourseId(courseId);} public void unenrollStudent(String email,Long courseId){Enrollment e=enrollments.findByStudentEmailIgnoreCaseAndCourseId(email,courseId).orElseThrow(()->new IllegalArgumentException("Enrollment not found"));if("Completed".equalsIgnoreCase(e.getStatus()))throw new IllegalArgumentException("Cannot unenroll from a completed course");enrollments.delete(e);} public Enrollment updateProgress(String email,Long courseId,int progress){Enrollment e=enrollments.findByStudentEmailIgnoreCaseAndCourseId(email,courseId).orElseThrow(()->new IllegalArgumentException("Enrollment not found"));e.setProgressPercentage(Math.max(0,Math.min(100,progress)));if(e.getProgressPercentage()==100)e.setStatus("Completed");return enrollments.save(e);}
+}
